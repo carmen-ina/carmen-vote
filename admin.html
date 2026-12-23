@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CARMEN VOTE — Admin</title>
+<link rel="stylesheet" href="admin-style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<main class="wrap">
+<section id="loginView" class="card login-card">
+<div class="brand">♥ CARMEN VOTE</div>
+<p class="eyebrow">ADMIN PANEL</p>
+<h1>Welcome back.</h1>
+<p class="muted">Sign in with your Supabase admin account.</p>
+<label>Email<input id="email" type="email" autocomplete="username"></label>
+<label>Password<input id="password" type="password" autocomplete="current-password"></label>
+<button id="loginBtn" class="primary">Sign in</button>
+<p id="loginMsg" class="message"></p>
+</section>
+
+<section id="adminView" class="hidden">
+<header class="topbar">
+<div><div class="brand">♥ CARMEN VOTE</div><div class="eyebrow">ADMIN PANEL</div></div>
+<button id="logoutBtn" class="secondary">Sign out</button>
+</header>
+
+<section class="card">
+<h2>Content Manager</h2>
+<p class="muted">Choose what you want to manage.</p>
+<div class="tabs">
+<button class="tab active" data-table="voting_events">Voting</button>
+<button class="tab" data-table="voting_tutorials">Tutorials</button>
+<button class="tab" data-table="schedule">Schedule</button>
+<button class="tab" data-table="results">Results</button>
+<button class="tab" data-table="updates">Updates</button>
+</div>
+</section>
+
+<section class="card">
+<div class="section-head"><div><p class="eyebrow" id="tableLabel">VOTING</p><h2 id="tableTitle">Voting events</h2></div><button id="refreshBtn" class="secondary">Refresh</button></div>
+<div id="formArea" class="form-grid"></div>
+<div class="actions"><button id="saveBtn" class="primary">Add record</button><button id="cancelBtn" class="secondary hidden">Cancel edit</button></div>
+<p id="actionMsg" class="message"></p>
+</section>
+
+<section class="card">
+<div class="section-head"><h2>Records</h2><span id="count" class="muted"></span></div>
+<div id="records"></div>
+</section>
+</section>
+</main>
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
