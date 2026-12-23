@@ -1,0 +1,182 @@
+/* CARMEN VOTE — Direct Admin Panel */
+:root{
+  --pink:#c63b80;
+  --pink-dark:#a92f69;
+  --pink-soft:#fff4f9;
+  --text:#242126;
+  --muted:#77727a;
+  --border:#eadde4;
+  --bg:#fffafb;
+  --danger:#b42318;
+  --success:#19734a;
+  --shadow:0 14px 40px rgba(90,30,60,.08);
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+
+.admin-shell{
+  width:min(1100px,calc(100% - 28px));
+  margin:28px auto 50px;
+}
+
+.admin-header{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:24px;
+  padding:24px;
+  box-shadow:var(--shadow);
+  margin-bottom:18px;
+}
+
+.brand{
+  color:var(--pink);
+  font-weight:800;
+  letter-spacing:.12em;
+  font-size:14px;
+  text-transform:uppercase;
+}
+.admin-header h1{
+  margin:8px 0 5px;
+  font-size:clamp(30px,6vw,48px);
+  line-height:1.05;
+}
+.admin-header p{margin:0;color:var(--muted)}
+
+.tabs{
+  display:flex;
+  gap:8px;
+  overflow:auto;
+  padding:4px 0 12px;
+  margin-bottom:8px;
+}
+.tab{
+  border:1px solid var(--border);
+  background:#fff;
+  color:#555;
+  border-radius:999px;
+  padding:11px 16px;
+  white-space:nowrap;
+  font-weight:700;
+}
+.tab.active{
+  background:var(--pink);
+  color:#fff;
+  border-color:var(--pink);
+}
+
+.panel{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:24px;
+  padding:22px;
+  box-shadow:var(--shadow);
+  margin-bottom:18px;
+}
+.panel h2{margin:0 0 5px;font-size:24px}
+.panel-subtitle{margin:0 0 18px;color:var(--muted)}
+
+.form-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:15px;
+}
+.field{display:flex;flex-direction:column;gap:7px}
+.field.full{grid-column:1/-1}
+.field label{font-weight:750;font-size:14px}
+.field input,.field select,.field textarea{
+  width:100%;
+  border:1px solid #ddd3d9;
+  border-radius:13px;
+  padding:13px 14px;
+  outline:none;
+  background:#fff;
+  color:var(--text);
+}
+.field textarea{min-height:120px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{
+  border-color:var(--pink);
+  box-shadow:0 0 0 3px rgba(198,59,128,.12);
+}
+
+.actions{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-top:18px;
+}
+.btn{
+  border:0;
+  border-radius:12px;
+  padding:12px 18px;
+  font-weight:800;
+}
+.btn-primary{background:var(--pink);color:#fff}
+.btn-primary:hover{background:var(--pink-dark)}
+.btn-secondary{background:#f5edf2;color:#5b4652}
+.btn-danger{background:#fff0ef;color:var(--danger)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+.message{
+  margin-top:14px;
+  padding:11px 13px;
+  border-radius:11px;
+  background:#f5f5f5;
+  color:#555;
+  display:none;
+}
+.message.show{display:block}
+.message.error{background:#fff0ef;color:var(--danger)}
+.message.success{background:#edf9f2;color:var(--success)}
+
+.records{
+  display:grid;
+  gap:12px;
+}
+.record{
+  border:1px solid var(--border);
+  border-radius:17px;
+  padding:17px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+}
+.record-main{min-width:0}
+.record-title{font-weight:800;font-size:17px}
+.record-meta{color:var(--muted);font-size:13px;margin-top:4px}
+.record-actions{display:flex;gap:8px;flex-shrink:0}
+.empty,.loading{
+  text-align:center;
+  color:var(--muted);
+  padding:25px 10px;
+}
+
+.badge{
+  display:inline-block;
+  margin-left:6px;
+  padding:4px 8px;
+  border-radius:999px;
+  background:var(--pink-soft);
+  color:var(--pink-dark);
+  font-size:11px;
+  font-weight:800;
+}
+
+@media(max-width:700px){
+  .admin-shell{width:min(100% - 18px,1100px);margin-top:12px}
+  .admin-header,.panel{border-radius:18px;padding:17px}
+  .form-grid{grid-template-columns:1fr}
+  .field.full{grid-column:auto}
+  .record{align-items:flex-start;flex-direction:column}
+  .record-actions{width:100%}
+  .record-actions .btn{flex:1}
+}

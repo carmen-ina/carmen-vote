@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CARMEN VOTE — Admin</title>
+  <link rel="stylesheet" href="admin-direct.css">
+</head>
+<body>
+  <main class="admin-shell">
+    <header class="admin-header">
+      <div class="brand">♥ CARMEN VOTE</div>
+      <h1>Admin Panel</h1>
+      <p>Direct admin access — tidak menggunakan halaman login.</p>
+    </header>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-table="voting_events">Voting Events</button>
+      <button class="tab" data-table="voting_tutorials">Tutorials</button>
+      <button class="tab" data-table="schedule">Schedule</button>
+      <button class="tab" data-table="results">Results</button>
+      <button class="tab" data-table="updates">Updates</button>
+    </nav>
+
+    <section class="panel">
+      <h2 id="tableTitle">Voting events</h2>
+      <p class="panel-subtitle">Tambah atau edit data yang tampil di website.</p>
+      <form id="recordForm">
+        <div id="formFields" class="form-grid"></div>
+        <div class="actions">
+          <button class="btn btn-primary" id="saveBtn" type="submit">Add record</button>
+          <button class="btn btn-secondary" id="cancelBtn" type="button" hidden>Cancel</button>
+        </div>
+      </form>
+      <div id="actionMsg" class="message"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Records <span id="count" class="badge">0</span></h2>
+      <p class="panel-subtitle">Data terbaru ditampilkan terlebih dahulu.</p>
+      <div id="records" class="records"><div class="loading">Loading...</div></div>
+    </section>
+  </main>
+
+  <script type="module" src="admin-direct.js"></script>
+</body>
+</html>
