@@ -1,93 +1,407 @@
-(() => {
-const URL = window.SUPABASE_URL || (typeof SUPABASE_URL !== "undefined" ? SUPABASE_URL : "");
-const KEY = window.SUPABASE_ANON_KEY || (typeof SUPABASE_ANON_KEY !== "undefined" ? SUPABASE_ANON_KEY : "");
-let sb, table="voting_events", editingId=null;
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+} from "./config.js";
 
-const C = {
-voting_events:{label:"VOTING",title:"Voting events",fields:[
-["title","Title","text",1],["award_name","Award name","text"],["platform","Platform","text"],["description","Description","textarea"],
-["image_url","Image URL","url"],["start_date","Start date","date"],["end_date","End date","date"],
-["status","Status","select",0,["upcoming","active","ended"]],["voting_url","Voting URL","url"],
-["priority","Priority","select",0,["high","normal","low"]]]},
-voting_tutorials:{label:"TUTORIALS",title:"Voting tutorials",fields:[
-["voting_event_id","Voting event ID","text"],["step_number","Step number","number"],["step_title","Step title","text"],
-["instructions","Instructions","textarea"],["image_url","Image URL","url"]]},
-schedule:{label:"SCHEDULE",title:"Schedule",fields:[
-["event_name","Event name","text",1],["platform","Platform","text"],["start_date","Start date","date"],
-["end_date","End date","date"],["status","Status","select",0,["upcoming","active","ended"]]]},
-results:{label:"RESULTS",title:"Results",fields:[
-["voting_event_id","Voting event ID","text"],["title","Title","text"],["description","Description","textarea"],
-["winner_name","Winner name","text"],["vote_count","Vote count","number"]]},
-updates:{label:"UPDATES",title:"Updates",fields:[
-["title","Title","text",1],["update_type","Update type","text"],["description","Description","textarea"],["image_url","Image URL","url"]]}
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const loginView = document.querySelector("#loginView");
+const adminView = document.querySelector("#adminView");
+const emailInput = document.querySelector("#email");
+const passwordInput = document.querySelector("#password");
+const loginBtn = document.querySelector("#loginBtn");
+const logoutBtn = document.querySelector("#logoutBtn");
+const loginMsg = document.querySelector("#loginMsg");
+const actionMsg = document.querySelector("#actionMsg");
+const formArea = document.querySelector("#formArea");
+const recordsEl = document.querySelector("#records");
+const countEl = document.querySelector("#count");
+const tableTitle = document.querySelector("#tableTitle");
+const tableLabel = document.querySelector("#tableLabel");
+const saveBtn = document.querySelector("#saveBtn");
+const cancelBtn = document.querySelector("#cancelBtn");
+const refreshBtn = document.querySelector("#refreshBtn");
+
+let currentTable = "voting_events";
+let editingId = null;
+
+const fields = {
+  voting_events: [
+    ["title", "Title", "text", true],
+    ["award_name", "Award Name", "text"],
+    ["platform", "Platform", "text"],
+    ["description", "Description", "textarea"],
+    ["image_url", "Image URL", "text"],
+    ["start_date", "Start Date", "date"],
+    ["end_date", "End Date", "date"],
+    ["status", "Status", "select", ["upcoming", "active", "ended"]],
+    ["voting_url", "Voting URL", "text"],
+    ["priority", "Priority", "select", ["high", "normal", "low"]]
+  ],
+
+  voting_tutorials: [
+    ["voting_event_id", "Voting Event ID", "text"],
+    ["step_number", "Step Number", "number"],
+    ["step_title", "Step Title", "text"],
+    ["instructions", "Instructions", "textarea"],
+    ["image_url", "Image URL", "text"]
+  ],
+
+  schedule: [
+    ["event_name", "Event Name", "text", true],
+    ["platform", "Platform", "text"],
+    ["start_date", "Start Date", "date"],
+    ["end_date", "End Date", "date"],
+    ["status", "Status", "select", ["upcoming", "active", "ended"]]
+  ],
+
+  results: [
+    ["title", "Title", "text", true],
+    ["description", "Description", "textarea"],
+    ["image_url", "Image URL", "text"]
+  ],
+
+  updates: [
+    ["title", "Title", "text", true],
+    ["update_type", "Update Type", "text"],
+    ["content", "Content", "textarea"],
+    ["image_url", "Image URL", "text"]
+  ]
 };
 
-const $=id=>document.getElementById(id);
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function notice(t,ok=false){$("actionMsg").textContent=t;$("actionMsg").className="message "+(ok?"ok":"error")}
-
-function renderForm(row={}){
- const f=C[table].fields;
- $("formArea").innerHTML=f.map(([k,l,t,req,opts])=>{
-  const v=row[k]??"";
-  if(t==="textarea")return `<label>${esc(l)}${req?" *":""}<textarea data-field="${k}" ${req?"required":""}>${esc(v)}</textarea></label>`;
-  if(t==="select")return `<label>${esc(l)}<select data-field="${k}"><option value="">Select…</option>${opts.map(o=>`<option ${v===o?"selected":""}>${o}</option>`).join("")}</select></label>`;
-  return `<label>${esc(l)}${req?" *":""}<input data-field="${k}" type="${t}" value="${esc(v)}" ${req?"required":""}></label>`;
- }).join("");
+function esc(value = "") {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
 }
 
-async function load(){
- const cfg=C[table]; $("tableLabel").textContent=cfg.label;$("tableTitle").textContent=cfg.title;
- renderForm();editingId=null;$("saveBtn").textContent="Add record";$("cancelBtn").classList.add("hidden");
- const {data,error}=await sb.from(table).select("*").order("created_at",{ascending:false});
- if(error){$("records").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}
- $("count").textContent=`${data.length} record${data.length===1?"":"s"}`;
- $("records").innerHTML=data.length?data.map(r=>{
-  const preview=cfg.fields.slice(0,3).map(([k,l])=>r[k]?`<div><b>${esc(l)}:</b> ${esc(r[k])}</div>`:"").join("");
-  return `<article class="record"><div>${preview||"ID: "+esc(r.id)}</div>
-  <div class="record-actions"><button class="secondary edit" data-id="${r.id}">Edit</button>
-  <button class="danger delete" data-id="${r.id}">Delete</button></div></article>`;
- }).join(""):`<div class="empty">No records yet.</div>`;
- $("records").querySelectorAll(".edit").forEach(b=>b.onclick=()=>edit(b.dataset.id,data));
- $("records").querySelectorAll(".delete").forEach(b=>b.onclick=()=>remove(b.dataset.id));
+function showMessage(element, message, error = false) {
+  element.textContent = message;
+  element.style.color = error ? "#b42318" : "";
 }
 
-function edit(id,data){const r=data.find(x=>String(x.id)===String(id));if(!r)return;editingId=id;renderForm(r);$("saveBtn").textContent="Save changes";$("cancelBtn").classList.remove("hidden");window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})}
+function renderForm(row = {}) {
+  formArea.innerHTML = fields[currentTable].map(field => {
+    const [name, label, type, requiredOrOptions] = field;
 
-async function remove(id){
- if(!confirm("Delete this record?"))return;
- const {error}=await sb.from(table).delete().eq("id",id);
- if(error)notice(error.message);else{notice("Record deleted.",true);load()}
+    let required = requiredOrOptions === true ? "required" : "";
+    let value = row[name] ?? "";
+
+    if (type === "textarea") {
+      return `
+        <label>
+          ${esc(label)}
+          <textarea id="field-${name}" ${required}>${esc(value)}</textarea>
+        </label>
+      `;
+    }
+
+    if (type === "select") {
+      const options = requiredOrOptions || [];
+      return `
+        <label>
+          ${esc(label)}
+          <select id="field-${name}" ${required}>
+            <option value="">Select...</option>
+            ${options.map(option => `
+              <option value="${esc(option)}" ${value === option ? "selected" : ""}>
+                ${esc(option)}
+              </option>
+            `).join("")}
+          </select>
+        </label>
+      `;
+    }
+
+    return `
+      <label>
+        ${esc(label)}
+        <input
+          id="field-${name}"
+          type="${esc(type)}"
+          value="${esc(value)}"
+          ${required}
+        >
+      </label>
+    `;
+  }).join("");
 }
 
-async function save(){
- const p={};let ok=true;
- document.querySelectorAll("#formArea [data-field]").forEach(e=>{if(e.required&&!e.value.trim())ok=false;if(e.value!=="")p[e.dataset.field]=e.value});
- if(!ok){notice("Please fill the required fields.");return}
- ["step_number","vote_count"].forEach(k=>{if(k in p)p[k]=Number(p[k])});
- const r=editingId?await sb.from(table).update(p).eq("id",editingId):await sb.from(table).insert(p);
- if(r.error)notice(r.error.message);else{notice(editingId?"Changes saved.":"Record added.",true);load()}
+async function checkAdmin() {
+  const {
+    data: { user }
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    loginView.classList.remove("hidden");
+    adminView.classList.add("hidden");
+    return false;
+  }
+
+  const { data, error } = await supabase
+    .from("admins")
+    .select("id,is_active")
+    .eq("user_id", user.id)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (error || !data) {
+    await supabase.auth.signOut();
+    loginView.classList.remove("hidden");
+    adminView.classList.add("hidden");
+    showMessage(loginMsg, "Account ini bukan admin.", true);
+    return false;
+  }
+
+  loginView.classList.add("hidden");
+  adminView.classList.remove("hidden");
+  return true;
 }
 
-function showAdmin(){ $("loginView").classList.add("hidden");$("adminView").classList.remove("hidden");load() }
-function showLogin(){ $("adminView").classList.add("hidden");$("loginView").classList.remove("hidden") }
+async function login() {
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
 
-async function init(){
- if(!URL||!KEY){$("loginMsg").textContent="Supabase URL/key not found in config.js.";return}
- sb=window.supabase.createClient(URL,KEY);
- const {data}=await sb.auth.getSession();data.session?showAdmin():showLogin();
- sb.auth.onAuthStateChange((_e,s)=>s?showAdmin():showLogin());
+  if (!email || !password) {
+    showMessage(loginMsg, "Masukkan email dan password.", true);
+    return;
+  }
+
+  loginBtn.disabled = true;
+  showMessage(loginMsg, "Signing in...");
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  loginBtn.disabled = false;
+
+  if (error) {
+    showMessage(loginMsg, error.message, true);
+    return;
+  }
+
+  showMessage(loginMsg, "");
+  await checkAdmin();
+  await loadRecords();
 }
 
-$("loginBtn").onclick=async()=>{
- $("loginMsg").textContent="Signing in…";
- const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
- if(error)$("loginMsg").textContent=error.message;
-};
-$("logoutBtn").onclick=()=>sb.auth.signOut();
-$("refreshBtn").onclick=load;
-$("saveBtn").onclick=save;
-$("cancelBtn").onclick=()=>{editingId=null;renderForm();$("saveBtn").textContent="Add record";$("cancelBtn").classList.add("hidden")};
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");table=b.dataset.table;load()});
-init();
-})();
+async function logout() {
+  await supabase.auth.signOut();
+  location.reload();
+}
+
+function updateTitle() {
+  const titles = {
+    voting_events: ["VOTING", "Voting events"],
+    voting_tutorials: ["TUTORIALS", "Voting tutorials"],
+    schedule: ["SCHEDULE", "Voting schedule"],
+    results: ["RESULTS", "Voting results"],
+    updates: ["UPDATES", "Updates"]
+  };
+
+  tableLabel.textContent = titles[currentTable][0];
+  tableTitle.textContent = titles[currentTable][1];
+}
+
+async function loadRecords() {
+  updateTitle();
+
+  recordsEl.innerHTML = "<p>Loading...</p>";
+
+  const { data, error } = await supabase
+    .from(currentTable)
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    recordsEl.innerHTML = `<p>${esc(error.message)}</p>`;
+    countEl.textContent = "";
+    return;
+  }
+
+  countEl.textContent = `${data.length} record(s)`;
+
+  if (!data.length) {
+    recordsEl.innerHTML = "<p>No records yet.</p>";
+    renderForm();
+    return;
+  }
+
+  recordsEl.innerHTML = data.map(row => {
+    const mainField =
+      row.title ||
+      row.event_name ||
+      row.step_title ||
+      "Record";
+
+    return `
+      <article class="record">
+        <div>
+          <strong>${esc(mainField)}</strong>
+          <small>ID: ${esc(row.id)}</small>
+        </div>
+
+        <div class="record-actions">
+          <button
+            class="secondary edit-btn"
+            data-id="${esc(row.id)}">
+            Edit
+          </button>
+
+          <button
+            class="secondary delete-btn"
+            data-id="${esc(row.id)}">
+            Delete
+          </button>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  document.querySelectorAll(".edit-btn").forEach(button => {
+    button.addEventListener("click", () => {
+      const row = data.find(x => x.id === button.dataset.id);
+
+      if (!row) return;
+
+      editingId = row.id;
+      renderForm(row);
+
+      saveBtn.textContent = "Save changes";
+      cancelBtn.classList.remove("hidden");
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+    });
+  });
+
+  document.querySelectorAll(".delete-btn").forEach(button => {
+    button.addEventListener("click", () => deleteRecord(button.dataset.id));
+  });
+
+  renderForm();
+}
+
+async function saveRecord() {
+  const payload = {};
+
+  for (const field of fields[currentTable]) {
+    const name = field[0];
+    const input = document.querySelector(`#field-${name}`);
+
+    if (!input) continue;
+
+    let value = input.value.trim();
+
+    payload[name] = value === "" ? null : value;
+
+    if (field[2] === "number" && value !== "") {
+      payload[name] = Number(value);
+    }
+  }
+
+  saveBtn.disabled = true;
+  showMessage(actionMsg, "Saving...");
+
+  let result;
+
+  if (editingId) {
+    result = await supabase
+      .from(currentTable)
+      .update(payload)
+      .eq("id", editingId);
+  } else {
+    result = await supabase
+      .from(currentTable)
+      .insert(payload);
+  }
+
+  saveBtn.disabled = false;
+
+  if (result.error) {
+    showMessage(actionMsg, result.error.message, true);
+    return;
+  }
+
+  showMessage(
+    actionMsg,
+    editingId ? "Changes saved." : "Record added."
+  );
+
+  editingId = null;
+  saveBtn.textContent = "Add record";
+  cancelBtn.classList.add("hidden");
+
+  renderForm();
+  await loadRecords();
+}
+
+async function deleteRecord(id) {
+  if (!confirm("Delete this record?")) return;
+
+  const { error } = await supabase
+    .from(currentTable)
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    showMessage(actionMsg, error.message, true);
+    return;
+  }
+
+  showMessage(actionMsg, "Record deleted.");
+  await loadRecords();
+}
+
+function cancelEdit() {
+  editingId = null;
+  saveBtn.textContent = "Add record";
+  cancelBtn.classList.add("hidden");
+  renderForm();
+  showMessage(actionMsg, "");
+}
+
+document.querySelectorAll(".tab").forEach(button => {
+  button.addEventListener("click", async () => {
+    document.querySelectorAll(".tab")
+      .forEach(x => x.classList.remove("active"));
+
+    button.classList.add("active");
+
+    currentTable = button.dataset.table;
+
+    editingId = null;
+    saveBtn.textContent = "Add record";
+    cancelBtn.classList.add("hidden");
+
+    await loadRecords();
+  });
+});
+
+loginBtn.addEventListener("click", login);
+logoutBtn.addEventListener("click", logout);
+saveBtn.addEventListener("click", saveRecord);
+cancelBtn.addEventListener("click", cancelEdit);
+refreshBtn.addEventListener("click", loadRecords);
+
+passwordInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") login();
+});
+
+await checkAdmin();
+
+if (!adminView.classList.contains("hidden")) {
+  await loadRecords();
+}
