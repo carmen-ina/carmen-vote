@@ -153,6 +153,10 @@ async function checkAdmin() {
     .eq("is_active", true)
     .maybeSingle();
 
+  console.log("USER:", user);
+  console.log("ADMIN DATA:", data);
+  console.log("ADMIN ERROR:", error);
+
   if (error || !data) {
     await supabase.auth.signOut();
     loginView.classList.remove("hidden");
